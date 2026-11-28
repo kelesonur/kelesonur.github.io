@@ -422,6 +422,17 @@ function build() {
       : "<div class=\"instr\"><p>Ekranınız bu deney için çok küçük. Lütfen daha büyük ekranı olan bir bilgisayar kullanın.</p></div>",
     data: {task: "browser_check"}});
 
+  /* 1b. screening: people who took part in (or signed up for) the lab experiment cannot take part */
+  T.push({type: BTN, button_html: plainBtn, choices: ["Evet", "Hayır"], data: {task: "screening"}, on_load: stopAll,
+    stimulus: `<div class="instr"><h3>Başlamadan önce</h3>
+      <p><b>Bu dönem laboratuvarda (JF 311) yapılan işaret dili öğrenme deneyine katıldınız mı veya katılmak için kayıt formunda bir tarih seçtiniz mi?</b></p></div>`,
+    on_finish: d => {
+      d.lab_experiment = d.response === 0 ? "evet" : "hayir";
+      if (d.response === 0) jsPsych.abortExperiment(`<div class="instr"><h3>Teşekkür ederiz</h3>
+        <p>Laboratuvar deneyine katılan veya o deney için tarih seçen öğrenciler bu çevrimiçi deneye katılamaz. Ders puanınızı laboratuvar deneyinden alacaksınız.</p>
+        <p>Bu sayfayı kapatabilirsiniz.</p></div>`);
+    }});
+
   /* 2. welcome, consent, fullscreen */
   T.push(instr(`<h3>Deneye hoş geldiniz</h3>
     <p>Bu deneyde, Tobi adlı bir karakterin dünyasında kullanılan küçük bir işaret dili öğreneceksiniz. Bu dilde, Tobi’nin yaptığı eylemleri tarif etmek için işaretler gösterilecek. Önce işaretleri öğreneceksiniz. Ardından, içinde öğrendiğiniz işaretlerin bulunduğu Türkçe cümleler ve Tobi’nin animasyonlarını göreceksiniz.</p>
