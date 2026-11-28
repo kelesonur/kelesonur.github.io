@@ -460,7 +460,12 @@ function build() {
     let order = [];
     const blockTl = [];
     for (let k = 0; k < nPer; k++) blockTl.push(...idTrial(kk => { if (kk === 0) order = shuffle(EV.concat(EV)); return order[kk]; }, () => ID_BLOCKS.length + 1, k));
-    T.push({timeline: blockTl, loop_function: () => {
+    /* after a block below 7 of 8, the four signs are shown again before the next block */
+    const review = {conditional_function: () => ID_BLOCKS.length > 0 && ID_BLOCKS[ID_BLOCKS.length - 1] < 7,
+      timeline: [instr(`<h3>İşaretleri tekrar görelim</h3>
+        <p>Dört işareti, anlattıkları eylemlerle birlikte bir kez daha göreceksiniz. Ardından tanıma bölümü tekrar başlayacak.</p>`)]
+        .concat(shuffle(EV).map(e => Object.assign(learnScreen(e, 4), {data: {task: "learning_review", event: e, handshape: MAP[e]}})))};
+    T.push({timeline: [review].concat(blockTl), loop_function: () => {
       const last = jsPsych.data.get().filter({task: "identification"}).last(nPer).values();
       ID_BLOCKS.push(last.filter(r => r.is_correct === 1).length);
       const n = ID_BLOCKS.length;
