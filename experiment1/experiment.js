@@ -81,6 +81,12 @@ function timed(html, ms, onload, data) {
  * Ready screen (space bar), fixation (0.5 s), sentence with an empty slot (1.0 s), sentence with the clip (4.0 s),
  * blank (0.3 s), sentence with the animation (4.8 s), then Doğru / Yanlış. Message and animation can be replayed
  * as often as the participant wants; every replay is logged. */
+/* practice feedback: why the single-sign sentence is true or false (practice uses single signs only) */
+function practiceWhy(t) {
+  const done = /^X/.test(t.anim_label || "");
+  return `<p>Animasyonda Tobi, işaretin anlattığı eylemi <b>${done ? "yaptı" : "yapmadı"}</b>. ` +
+    `Cümle “Tobi … <b>${t.frame === "pos" ? "yaptı" : "yapmadı"}</b>” diyor. Bu yüzden cümle <b>${t.correct === "D" ? "doğru" : "yanlış"}</b>.</p>`;
+}
 function tvjTrial(t, feedback) {
   let replays = 0, answer = null;
   const order = DESIGN.dogruLeft ? ["D", "Y"] : ["Y", "D"];
@@ -92,7 +98,7 @@ function tvjTrial(t, feedback) {
     timed(frameHTML(t.frame) + `<div class="stage">${ANIM_CV("cvA")}</div>`, ANIM_DUR * 1000, () => playAnim($("cvA"), t.anim))
   ];
   const resp = {type: BTN,
-    stimulus: frameHTML(t.frame) + EMPTY_STAGE,
+    stimulus: frameHTML(t.frame) + EMPTY_STAGE + '<p class="q">Bu cümle, animasyona göre doğru mu?</p>',
     choices: () => order.concat(["replay"]), button_layout: "flex",
     button_html: c => c === "replay"
       ? '<div class="replay-row"><button class="jspsych-btn">Tekrar izle</button></div>'
@@ -110,10 +116,10 @@ function tvjTrial(t, feedback) {
     }};
   const loop = {timeline: show.concat([resp]), loop_function: data => { const last = data.values().slice(-1)[0]; return !!(last && last.replay); }};
   const tl = [readyKey(), loop];
-  if (feedback) tl.push({type: KB, choices: "NO_KEYS", trial_duration: () => answer === t.correct ? 1600 : 3200,
+  if (feedback) tl.push({type: BTN, choices: ["Devam"], button_html: plainBtn,
     data: {task: "feedback"},
     stimulus: () => frameHTML(t.frame) + '<div class="stage"><div>' + (answer === t.correct ? '<p class="fbk ok">Doğru cevap!</p>'
-      : `<p class="fbk bad">Yanlış cevap.</p><p>Animasyona göre bu cümle ${t.correct === "D" ? "doğruydu" : "yanlıştı"}.</p>`) + '</div></div>',
+      : '<p class="fbk bad">Yanlış cevap.</p>') + practiceWhy(t) + '</div></div>',
     on_load: stopAll});
   return {timeline: tl};
 }
@@ -397,9 +403,14 @@ function endScreen(early) {
       <p>Lütfen deneyin içeriğini, bu çalışmaya katılabilecek arkadaşlarınızla <b>17 Aralık’a kadar</b> konuşmayın.</p>` +
       (UPLOAD && SAVE_OK ? "<p>Cevaplarınız kaydedildi. Bu sayfayı şimdi kapatabilirsiniz.</p>" : "") +
       (UPLOAD && !SAVE_OK ? `<p class="err">Cevaplarınız gönderilemedi. Lütfen aşağıdaki düğmeyle dosyayı indirip ${CONTACT_EMAIL} adresine e-postayla gönderin.</p>` : "") +
-      (!UPLOAD ? "<p class=\"err\">Deneme sürümü: veriler gönderilmedi. Aşağıdaki düğmeyle indirebilirsiniz.</p>" : "") + "</div>",
+      (!UPLOAD ? "<p class=\"err\">Deneme sürümü: veriler gönderilmedi. Aşağıdaki düğmeyle indirebilirsiniz.</p>" : "") +
+      '<p><button type="button" id="exitFs" class="jspsych-btn" style="display:none">Tam ekrandan çık</button></p></div>',
     data: {task: "end"},
-    on_load: () => { stopAll(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
+    on_load: () => { stopAll(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      const b = $("exitFs"); if (!b) return;
+      const upd = () => { b.style.display = document.fullscreenElement ? "" : "none"; };
+      b.addEventListener("click", () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
+      document.addEventListener("fullscreenchange", upd); upd(); },
     on_finish: () => { download(`${SUBJ}.csv`, mainCSV()); if (ID_INFO) download(`kimlik_${SUBJ}.csv`, csvOf([ID_INFO])); }};
 }
 
