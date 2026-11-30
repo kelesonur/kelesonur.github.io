@@ -131,12 +131,21 @@ function buildDesign(cond, seed) {
   const seq2 = orderTrials(h2.concat(r2), seq1, rand);
   const bare = seq1.concat(seq2.slice(seq1.length));
 
-  /* ---------- forced choice: 4 HOLD + 2 LIN, positive frame ---------- */
-  const linPairs = shuffle(pairs).slice(0, 2);
-  const fcRaw = pairs.map(pr => ({form: "HOLD", pr})).concat(linPairs.map(pr => ({form: "LIN", pr})));
-  const fc = orderSimple(fcRaw.map(o => item({block: "fc", kind: "forced_choice", form: o.form, pol: "pos", frame: "pos",
-    clip: {type: o.form === "HOLD" ? "hold" : "lin", P: o.pr[0], Q: o.pr[1]}, P: o.pr[0], Q: o.pr[1], pair: pairKey(o.pr),
-    dur_left: rand() < 0.5})), rand);
+  /* ---------- forced choice: 8 HOLD + 4 LIN, positive frame (v1.2) ----------
+   * Two passes. Pass 1 = the v1.1 set (each pair once as HOLD, two pairs as LIN).
+   * Pass 2 = each pair again as HOLD with the DUR side swapped, and the other two pairs as LIN. */
+  const linOrder = shuffle(pairs), linPairs = linOrder.slice(0, 2), linPairs2 = linOrder.slice(2);
+  const fcItem = (form, pr, durLeft, pass) => item({block: "fc", kind: "forced_choice", form, pol: "pos", frame: "pos",
+    clip: {type: form === "HOLD" ? "hold" : "lin", P: pr[0], Q: pr[1]}, P: pr[0], Q: pr[1], pair: pairKey(pr),
+    dur_left: durLeft, fc_pass: pass});
+  const holdLeft = pairs.map(() => rand() < 0.5);
+  const linLeft = shuffle([true, false, true, false]);
+  const fc1 = pairs.map((pr, i) => fcItem("HOLD", pr, holdLeft[i], 1)).concat(linPairs.map((pr, i) => fcItem("LIN", pr, linLeft[i], 1)));
+  const fc2 = pairs.map((pr, i) => fcItem("HOLD", pr, !holdLeft[i], 2)).concat(linPairs2.map((pr, i) => fcItem("LIN", pr, linLeft[i + 2], 2)));
+  let fc = orderSimple(fc1, rand);
+  { let o2 = orderSimple(fc2, rand), k = 0;
+    while (o2[0].pair === fc[fc.length - 1].pair && k++ < 50) o2 = orderSimple(fc2, rand);
+    fc = fc.concat(o2); }
 
   /* ---------- overt-adverb block: 18 trials ---------- */
   const adv = [];
@@ -147,8 +156,8 @@ function buildDesign(cond, seed) {
   /* almost every trial here is negative, so polarity is not balanced in this block */
   const adverb = orderTrials(adv, [], rand, ["form", "anim_class", "h1"]);
 
-  /* ---------- inference task: 3 message types x 2 inferences x 2 pairs ---------- */
-  const infPairs = shuffle(pairs).slice(0, 2);
+  /* ---------- inference task: 3 message types x 2 inferences x 3 pairs (v1.2; was 2 pairs) ---------- */
+  const infPairs = shuffle(pairs).slice(0, 3);
   const infRaw = [];
   infPairs.forEach(pr => [["neg", "HOLD", "neg_hold"], ["pos", "HOLD", "pos_hold"], ["aneg", "LIN", "baseline"]].forEach(([frame, form, type]) =>
     ["target", "control"].forEach(inference => infRaw.push(item({block: "inference", kind: "inference", type, inference, form, frame,

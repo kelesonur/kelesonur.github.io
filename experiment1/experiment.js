@@ -1,6 +1,7 @@
 /* Experiment 1 (online): learning simultaneity, iconicity and negation in an artificial sign language.
  * Session: computer check, consent, sign learning to criterion, practice, bare block (46),
- * forced choice (6), break, overt-adverb block (18), inference task (12), two post-tests (4 + 4), debriefing.
+ * forced choice (12), break, overt-adverb block (18), inference task (18), post-test (4), debriefing.
+ * v1.2: the sign-recovery post-test (4) and a sign review sit at the mid-block break of the bare block.
  * Trial lists are built in design.js. Data go to a private Google Drive folder through DataPipe (pipe.jspsych.org).
  *
  * URL options: ?test=1 runs a short version (a few trials per part, no upload, data downloaded at the end).
@@ -60,7 +61,7 @@ function itemData(t) {
     message: t.clip ? gloss(t.clip) : "", pair: t.pair || "", P: t.P || "", Q: t.Q || "", X: t.X || "",
     animation: t.anim_label || "", h1: t.h1 || "", h2: t.h2 || "", h3: t.h3 || "", correct_answer: t.correct || "",
     invariant: t.invariant ? 1 : 0, critical: t.critical ? 1 : 0, replaced: t.replaced ? 1 : 0, warmup: t.warmup || 0,
-    inference: t.inference || "", inf_type: t.type || ""};
+    inference: t.inference || "", inf_type: t.type || "", fc_pass: t.fc_pass || 0};
 }
 const ANS = {D: "Doğru", Y: "Yanlış"};
 
@@ -299,10 +300,14 @@ function debriefTrial(k) {
     on_finish: d => { const c = CRIT_ANSWERS[k]; Object.assign(d, itemData(c && c.t)); d.answer = c ? c.answer : ""; d.why = d.response.why; d.response = null; }}],
     conditional_function: () => !!CRIT_ANSWERS[k]};
 }
+const RECOVERY_INSTR = instr(`<h3>Kısa ara görev: iki işaretli mesajlar</h3>
+    <p>Şimdi cümle ve animasyon olmadan, iki işaretten oluşan bir mesaj göreceksiniz. Mesajın hangi iki eylemi anlattığını seçeceksiniz. Mesajı istediğiniz kadar tekrar oynatabilirsiniz.</p>`);
 const BACKGROUND = {type: FORM, button_label: "Gönder",
   html: `<div class="instr form"><h3>Son sorular</h3>
     <p><b>Bir işaret bir elde tutulurken diğer elin ikinci işareti yaptığı mesajlar sizce ne anlatıyordu?</b> <span class="req">*</span></p>
     <textarea name="held_meaning" rows="3" required></textarea>
+    <p><b>Bazı cümlelerde geçen <i>aynı anda</i> ifadesi sizce ne anlama geliyordu?</b> <span class="req">*</span></p>
+    <textarea name="aynianda_meaning" rows="2" required></textarea>
     <p><b>Deney sırasında işaretleri hatırlamak için aklınızdan bir isim verdiniz mi?</b> <span class="req">*</span></p>
     <div class="radios"><label><input type="radio" name="named" value="evet" required> Evet</label><label><input type="radio" name="named" value="hayir"> Hayır</label></div>
     <p>Evet ise, hangi kelimeleri kullandınız?</p><input type="text" name="named_words">
@@ -324,6 +329,7 @@ const BACKGROUND = {type: FORM, button_label: "Gönder",
     <p>Evet ise, hangi dili ve ne kadar süredir?</p><input type="text" name="signlang_which">
     <p>Evet ise, bu dildeki yeterliliğinizi 1 (çok düşük) ile 7 (çok yüksek) arasında değerlendirin.</p>
     <div class="radios">${[1, 2, 3, 4, 5, 6, 7].map(n => `<label><input type="radio" name="signlang_level" value="${n}"> ${n}</label>`).join("")}</div>
+    <p>Evet ise: TİD derslerinde veya başka bir yerde, bir işaret bir elde tutulurken diğer elle başka bir işaret yapılan yapılar gördünüz mü? Gördüyseniz, ne anlama geliyordu?</p><textarea name="signlang_hold" rows="2"></textarea>
     <p><i>İsteğe bağlı:</i> Deneyle ilgili eklemek istediğiniz bir şey var mı?</p><textarea name="comments" rows="2"></textarea></div>`,
   data: {task: "background"},
   on_finish: d => { Object.assign(d, d.response); d.response = null; }};
@@ -508,11 +514,20 @@ function build() {
   T.push(instr(`<h3>Asıl bölüm</h3>
     <p>Şimdi deneyin asıl bölümü başlıyor. Bazı cümlelerde iki işaret olacak. Bu tür cümleleri daha önce görmediniz. Öğrendiklerinizi kullanarak doğru olduğunu düşündüğünüz cevabı verin.</p>
     <p>Göreviniz aynı. Animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın. Bazen Tobi hiçbir şey yapmayabilir.</p>
-    <p>Bu bölümde cevaplarınızın doğru olup olmadığı gösterilmeyecek. Bölümün ortasında kısa bir mola var.</p>`, "Başla"));
+    <p>Bu bölümde cevaplarınızın doğru olup olmadığı gösterilmeyecek. Bazı cümleler ve animasyonlar bilerek tekrar ediyor. Bir cümlenin tekrar gelmesi, önceki cevabınızın yanlış olduğu anlamına gelmez.</p>
+    <p>Bölümün ortasında kısa bir mola ve kısa bir ara görev var.</p>`, "Başla"));
   { const bare = TEST ? D.bare.slice(0, 4).concat(D.bare.slice(4).filter(t => t.critical).slice(0, 2)) : D.bare, half = Math.ceil(bare.length / 2);
     const attnAt = half + 2 + Math.floor(Math.random() * (bare.length - half - 4 > 0 ? bare.length - half - 4 : 1));
     bare.forEach((t, i) => {
-      if (i === half) T.push(instr("<h3>Kısa mola</h3><p>Bölümün yarısını tamamladınız. İsterseniz kısa bir mola verin. Hazır olduğunuzda devam edin.</p>", "Devam"));
+      if (i === half) {
+        T.push(instr("<h3>Kısa mola</h3><p>Bölümün yarısını tamamladınız. İsterseniz kısa bir mola verin. Hazır olduğunuzda devam edin.</p>", "Devam"));
+        /* v1.2: short task of another kind at the break; it does not mention timing */
+        T.push(RECOVERY_INSTR);
+        cut(D.recovery, 2).forEach(r => T.push(recoveryTrial(r)));
+        T.push(instr("<h3>İşaretleri hatırlayalım</h3><p>Şimdi dört işareti ve anlattıkları eylemleri bir kez daha göreceksiniz. Sonra asıl bölüme devam edeceksiniz.</p>", "Devam"));
+        shuffle(EV).forEach(e => T.push(Object.assign(learnScreen(e, 4), {data: {task: "midblock_review", event: e, handshape: MAP[e]}})));
+        T.push(instr("<h3>Asıl bölüm devam ediyor</h3><p>Görev aynı. Animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın.</p>", "Devam"));
+      }
       if (i === attnAt) T.push(attentionTrial("Y"));
       T.push(tvjTrial(t, false));
     }); }
@@ -529,6 +544,7 @@ function build() {
   T.push(instr(`<h3>Ara</h3>
     <p>İsterseniz biraz dinlenin.</p>
     <p>Bundan sonraki bazı cümlelerde <b><i>aynı anda</i></b> ifadesi geçecek. Göreviniz değişmiyor: animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın.</p>
+    <p>Bazı cümleler ve animasyonlar bilerek tekrar ediyor. Bir cümlenin tekrar gelmesi, önceki cevabınızın yanlış olduğu anlamına gelmez.</p>
     <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
   { const adv = cut(D.adverb, 4), attnAt = 3 + Math.floor(Math.random() * Math.max(1, adv.length - 6));
     adv.forEach((t, i) => { if (i === attnAt) T.push(attentionTrial("D")); T.push(tvjTrial(t, false)); }); }
@@ -549,9 +565,6 @@ function build() {
   T.push(instr(`<h3>Ne oldu?</h3>
     <p>Şimdi işaret olmadan yalnızca bir animasyon göreceksiniz. Animasyonda hangi eylemlerin olduğunu ve bunların nasıl olduğunu seçeceksiniz. Animasyonu istediğiniz kadar tekrar oynatabilirsiniz.</p>`));
   cut(D.which, 2).forEach(t => T.push(whichTrial(t)));
-  T.push(instr(`<h3>İki işaretli mesajlar</h3>
-    <p>Şimdi cümle ve animasyon olmadan, iki işaretten oluşan bir mesaj göreceksiniz. Mesajın hangi iki eylemi anlattığını seçeceksiniz. Mesajı istediğiniz kadar tekrar oynatabilirsiniz.</p>`));
-  cut(D.recovery, 2).forEach(t => T.push(recoveryTrial(t)));
 
   MARK.debrief = T.length;
   /* 10. debriefing and background questions */
@@ -585,7 +598,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.1", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.2", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,
