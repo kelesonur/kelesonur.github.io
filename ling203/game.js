@@ -19,6 +19,9 @@ const WEEK_ITEMS={
 ],
 '8–9':[
 {id:'movement',title:'Movement Trees',kind:'html',label:'Animation',file:'games/movement-trees.html'}
+],
+'10–12':[
+{id:'handout',title:'PS Handout',kind:'pdf',file:'materials/ps-wh-movement.pdf'}
 ]
 };
 const SCREENS=['home','start','material','office'];
