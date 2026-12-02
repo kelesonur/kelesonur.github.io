@@ -334,6 +334,76 @@ const BACKGROUND = {type: FORM, button_label: "Gönder",
   data: {task: "background"},
   on_finish: d => { Object.assign(d, d.response); d.response = null; }};
 
+/* ---------------- block list: students who signed up for the lab experiment (Exp 2) ----------------
+ * Only PBKDF2-SHA256 hashes are stored here (salt "tobi-deney1-2026", 100000 iterations), never the numbers.
+ * To update: python3 tools/hash_numbers.py numbers.txt and paste the output below. */
+const BLOCK_SALT = "tobi-deney1-2026", BLOCK_ITER = 100000;
+const BLOCKED = new Set([
+  "035da4a44ba20a892e27875cf59ff84c9b4427bad8d661b33e81b17ed1c79aa5",
+  "0413598c78cd8e2482cc6e27d455fb4dfe4292eff0859dd9f0a11571f1dc05ec",
+  "04d8a63f6fd25ac068f09c6bc2ed9a1048855d7971e9685569d47f9a1449564e",
+  "167fb79923f94ad966386e7825d7dc1932b77609c4b69031ae7832bc3d869d5a",
+  "182661ab6f17c4157a28b5155f9ba189821dc80c7a1070811361a583dc5ef5bd",
+  "1907f2562ffb8b2f435ea72172b0c4a13f84895b296f1dca2ced646547fcb676",
+  "1f45e84ecbf314425ee3104e2ba8dc2ed948a6b0964b76f70d4c9e8e30e9a636",
+  "2000b5e233c15c9c9c8ed4acf9fef321c5665a5ef9f321a407543b386c2ba7cf",
+  "208e3e3d703f1fd6575515eeb4dc9b160145c7fdf26345c60eafa3600fe68f38",
+  "215a7183937faf32349811d044c266bbb67c1a81f145fa4e11a4299c005973a7",
+  "2acb0157360ea1b4a59509ae87a1e4c8ed86f7fc9f6c534859c1556fc590b12a",
+  "2d4494d6a5e2d9e6787cb9f95812b05623087dc120d0aa24e5f783c3780a8bfb",
+  "3d34bf406099221e134085d0a3a4be8bd08832976b607e5e3ea88dddb2da49bd",
+  "3f22eaaae9c3160282e5e8d348388a739289b34c1f87dc1231cd4b61710ff1be",
+  "44c44fd2905bca1a235a293078e0d1e252751a023a52c230f102a9df32de10c8",
+  "470ddabbc026d5e942d341ad2759a85e92fb295abbe4fb7b5cd7717be0b290c5",
+  "4c99e670a487466223d536207bc981f18a213cf25b7dba442e7461142b16b38a",
+  "4d517f85363a3bd913bdb7e30f9fcd08d75333723212de9273ea6d861061aeb5",
+  "4f0b7031d461a74b0cc580d224181a9c4beb0d3a1761eb208d78347c60b681e2",
+  "5abce4fb5918b59e6bbcc01526231a99d61d100deb35d1109f91c0aa1c8bc62f",
+  "60e79f95f157ba5a80249698fdca64fc51739d298c4ef18440ba67b6438eb7f4",
+  "66915abcd7ddf8c9c0e790e8103abae317affb1d28d248b2d3397956c0c40ca5",
+  "730d5383b48c883a832642d39dac3556744e693824dc1f48b8ab437c1b637448",
+  "83947c5b0b53391b751d4d2f45cec922bf1b389225cf199dafeb29a7be08b68a",
+  "8b469889deb4850b5f28d4ca98766e8f5b7e096c443200c0eb83329688c988bc",
+  "90b400ef5706eec76b5244e06177c01aecd2d619b8734524abb73d5f4ca403ad",
+  "91ea921f6dc51f3833eb6498ac0010f29e6d51e45ffd1b18ee1fb3f439485b71",
+  "971c0ef6a782103627d9bf68261d7feb64f2f9c7912c0d83241f2784964ee787",
+  "9c77a511a66e51fd5b45cefa1db79f4115f1acfd5c110ecc43b541c647355038",
+  "a2ba53ab47af64ec802e35dfc6467bd3eb7d248d98edab6c0b47c04f350209f6",
+  "a3225b3f70a4c20ad3a41b0c2a6985c04d724fdffadf556815756fa15942b564",
+  "a8a676da501835be9502025aa4413454eaab9e7cf8d65834d6fea3fd0cbfcd12",
+  "ae045cb924c54f4a2d0aa210807f25968c41f4c7539106db4534aa6e6b07e34d",
+  "c1ae17754d2dea94a433bb48d8e3f8e8afa4bc59c814639029e9f4908b2cd7a1",
+  "c2d4a58bdebaeebca9a983ea7a3604b8c233f765dcadaeb58cd7e9f7c8f50285",
+  "cc60b51de606d6e269551058a575afe86186a3431154ada518d38db94612c6ee",
+  "cd97c438f08bdddf24effdb8663fc296d05d5f069e633934a82fd5add94ad1a4",
+  "cdc835dd6ddf7109124f013260032e8481c8f10c5cd75db98ae747d695a7551c",
+  "ce0b39d6e4c2d01d00bb85223972a2161540bda2e817154cf014e723ac658315",
+  "dad2d7ecfca2bebc295ce1461207d444ecee1b32268b8d9b37894333c30095c3",
+  "dc91833a4206482f881046443e9001fd763e5e91664eed733ed810dedc45657c",
+  "e381070d61901373d49249cc26182acdb96fd8c3f7069d0b9b132554d8fba66b",
+  "e3d1510c527f3fabb9c87f4b98c1bf78aba148e6639119de4306da885a8b2d7c",
+  "e80a930df7cbd4d8687c1c70a318be16ffe8e45d218bbce0018b2d444261f176",
+  "ef6c46d41a4e3365b577ccf33e6e378ef6ec86b87d0ed4138a4533582d44400b",
+  "f9d5e020670f95449dd235cb38b4ce10898b525347bb98baf0f349dba4e0e828"]);
+async function hashNo(no) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(no), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", salt: enc.encode(BLOCK_SALT), iterations: BLOCK_ITER, hash: "SHA-256"}, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const LAB_MSG = `<div class="instr"><h3>Teşekkür ederiz</h3>
+        <p>Laboratuvar deneyine katılan veya o deney için tarih seçen öğrenciler bu çevrimiçi deneye katılamaz. Ders puanınızı laboratuvar deneyinden alacaksınız.</p>
+        <p>Bu sayfayı kapatabilirsiniz.</p></div>`;
+/* runs right after the consent form: ends the session (no data saved) if the student number is on the list */
+const ID_CHECK = {type: KB, stimulus: '<div class="instr"><p>Lütfen bekleyin…</p></div>', choices: "NO_KEYS", data: {task: "id_check"},
+  on_load: () => {
+    const no = String((ID_INFO && ID_INFO.student_no) || "").replace(/\D/g, "");
+    hashNo(no).then(h => {
+      if (BLOCKED.has(h)) { ID_INFO = null; jsPsych.abortExperiment(LAB_MSG); }
+      else jsPsych.finishTrial({blocked: 0});
+    }).catch(() => jsPsych.finishTrial({blocked: -1}));
+  }};
+
 /* ---------------- consent ---------------- */
 const TITLE = "Yapay Bir İşaret Dilinin Öğrenilmesi";
 const CONSENT = {type: FORM, button_label: "Katılmayı kabul ediyorum",
@@ -445,9 +515,7 @@ function build() {
       <p><b>Bu dönem laboratuvarda (JF 311) yapılan işaret dili öğrenme deneyine katıldınız mı veya katılmak için kayıt formunda bir tarih seçtiniz mi?</b></p></div>`,
     on_finish: d => {
       d.lab_experiment = d.response === 0 ? "evet" : "hayir";
-      if (d.response === 0) jsPsych.abortExperiment(`<div class="instr"><h3>Teşekkür ederiz</h3>
-        <p>Laboratuvar deneyine katılan veya o deney için tarih seçen öğrenciler bu çevrimiçi deneye katılamaz. Ders puanınızı laboratuvar deneyinden alacaksınız.</p>
-        <p>Bu sayfayı kapatabilirsiniz.</p></div>`);
+      if (d.response === 0) jsPsych.abortExperiment(LAB_MSG);
     }});
 
   /* 2. welcome, consent, fullscreen */
@@ -456,6 +524,7 @@ function build() {
     <p>Deneyin kısa bir ara ile birlikte yaklaşık 45 dakika sürmesini öngörüyoruz. <b>Lütfen deney boyunca not almayın ve kimseyle konuşmayın.</b> Lütfen deneyi sessiz bir yerde ve tek seferde yapın. Deneyde yeni bir işaret dili öğreneceğiniz için dikkatli bir şekilde yapıp işaretleri öğrenip anlamak için çaba sarf etmeniz çok önemli.</p>
     <p>Deney tam ekranda yapılacaktır. Lütfen deney bitene kadar tam ekrandan çıkmayın ve başka bir pencereye geçmeyin.</p>`));
   T.push(CONSENT);
+  T.push(ID_CHECK);
   T.push({type: jsPsychFullscreen, fullscreen_mode: true, button_label: "Tam ekrana geç",
     message: '<div class="instr"><p>Deney tam ekranda yapılacak. Başlamak için aşağıdaki düğmeye tıklayın.</p></div>', data: {task: "fullscreen"}});
 
