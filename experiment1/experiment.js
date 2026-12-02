@@ -467,7 +467,7 @@ function build() {
     <p>Her ekranda “İleri” düğmesine birkaç saniye sonra tıklayabileceksiniz.</p>`));
   cut(D.learn, 4).forEach((e, i) => T.push(learnScreen(e, i)));
 
-  /* identification blocks: 8 trials each; criterion 7 of 8 in two blocks in a row, at most 4 blocks */
+  /* identification blocks: 8 trials each; criterion 7 of 8 in any two blocks (v1.3; was two blocks in a row), at most 4 blocks */
   MARK.id = T.length;
   T.push(instr(`<h3>İşaretleri tanıma</h3>
     <p>Şimdi bir işaret göreceksiniz. Ardından ekranda dört animasyon belirecek. İşaretin anlattığı eylemi gösteren animasyona tıklayın.</p>
@@ -486,7 +486,7 @@ function build() {
       const last = jsPsych.data.get().filter({task: "identification"}).last(nPer).values();
       ID_BLOCKS.push(last.filter(r => r.is_correct === 1).length);
       const n = ID_BLOCKS.length;
-      ID_PASSED = (TEST && params.get("fail") !== "1") || (n >= 2 && ID_BLOCKS[n - 1] >= 7 && ID_BLOCKS[n - 2] >= 7);
+      ID_PASSED = (TEST && params.get("fail") !== "1") || (ID_BLOCKS.filter(x => x >= 7).length >= 2);
       return !ID_PASSED && n < 4;
     }}); }
   /* participants who do not reach the criterion end here */
@@ -598,7 +598,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.2", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.3", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,
