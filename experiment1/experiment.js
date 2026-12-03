@@ -25,7 +25,9 @@ const UPLOAD = !!DATAPIPE_ID && (!TEST || params.get("upload") === "1");
 
 /* ---------------- state ---------------- */
 let DESIGN = null, MAP = null, SUBJ = null, SEED = 0;
-let ID_INFO = null;                    /* name, student number, course: saved in a separate file */
+let ID_INFO = null;
+let COURSE = "";                       /* course chosen in the consent form */
+const OUTSIDER = "Boğaziçi Üniversitesi’nde herhangi bir ders almıyorum";                    /* name, student number, course: saved in a separate file */
 let ID_PASSED = false, ID_BLOCKS = [];
 const CRIT_ANSWERS = [];               /* the participant's critical trials, for the debriefing */
 let SAVE_OK = true;
@@ -320,8 +322,12 @@ const BACKGROUND = {type: FORM, button_label: "Gönder",
     <p><b>Yazı yazarken hangi elinizi kullanıyorsunuz?</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="handedness" value="sag" required> Sağ</label><label><input type="radio" name="handedness" value="sol"> Sol</label><label><input type="radio" name="handedness" value="ikisi"> İkisini de</label></div>
     <p><b>Anadiliniz</b> (birden fazlaysa hepsini yazın) <span class="req">*</span></p><input type="text" name="native_languages" required>
     <p><b>Bildiğiniz diğer diller ve düzeyiniz</b> (örneğin: İngilizce ileri, Almanca başlangıç; yoksa boş bırakın)</p><input type="text" name="other_languages">
-    <p><b>Bölümünüz</b> <span class="req">*</span></p><input type="text" name="department" required>
-    <p><b>Sınıfınız</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="year" value="hazirlik" required> Hazırlık</label><label><input type="radio" name="year" value="1"> 1</label><label><input type="radio" name="year" value="2"> 2</label><label><input type="radio" name="year" value="3"> 3</label><label><input type="radio" name="year" value="4"> 4</label><label><input type="radio" name="year" value="lisansustu"> Yüksek lisans / doktora</label><label><input type="radio" name="year" value="diger"> Diğer</label></div>
+    <div id="student-q"><p><b>Bölümünüz</b> <span class="req">*</span></p><input type="text" name="department" required>
+    <p><b>Sınıfınız</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="year" value="hazirlik" required> Hazırlık</label><label><input type="radio" name="year" value="1"> 1</label><label><input type="radio" name="year" value="2"> 2</label><label><input type="radio" name="year" value="3"> 3</label><label><input type="radio" name="year" value="4"> 4</label><label><input type="radio" name="year" value="lisansustu"> Yüksek lisans / doktora</label><label><input type="radio" name="year" value="diger"> Diğer</label></div></div>
+    <div id="outsider-q" style="display:none"><p><b>İşitme durumunuz nedir?</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="hearing" value="isiten"> İşiten</label><label><input type="radio" name="hearing" value="sagir"> Sağır</label><label><input type="radio" name="hearing" value="agir_isiten"> Ağır işiten</label></div>
+    <p><b>Anneniz veya babanız sağır mı?</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="deaf_parents" value="ikisi"> Evet, ikisi de</label><label><input type="radio" name="deaf_parents" value="biri"> Evet, biri</label><label><input type="radio" name="deaf_parents" value="hayir"> Hayır</label></div>
+    <p><b>Mesleğiniz nedir?</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="occupation" value="tid_egitmeni"> TİD eğitmeni</label><label><input type="radio" name="occupation" value="tid_tercuman"> TİD tercümanı / çevirmeni</label><label><input type="radio" name="occupation" value="ogrenci"> Öğrenci</label><label><input type="radio" name="occupation" value="diger"> Diğer</label></div>
+    <p>Diğer ise, mesleğiniz:</p><input type="text" name="occupation_other"></div>
     <p><b>LING 101 dışında bir dilbilim dersi aldınız mı?</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="other_ling" value="evet" required> Evet</label><label><input type="radio" name="other_ling" value="hayir"> Hayır</label></div>
     <p><b>Ailenizde veya yakın çevrenizde işaret dili kullanan biri var mı?</b> <span class="req">*</span></p><div class="radios"><label><input type="radio" name="sign_contact" value="evet" required> Evet</label><label><input type="radio" name="sign_contact" value="hayir"> Hayır</label></div>
     <p><b>Türk İşaret Dili’ni (TİD) veya başka bir işaret dilini öğreniyor musunuz ya da biliyor musunuz?</b> <span class="req">*</span><br><small>TİD 101 veya başka bir işaret dili dersi alıyorsanız ya da aldıysanız “Evet” seçin.</small></p>
@@ -332,6 +338,14 @@ const BACKGROUND = {type: FORM, button_label: "Gönder",
     <p>Evet ise: TİD derslerinde veya başka bir yerde, bir işaret bir elde tutulurken diğer elle başka bir işaret yapılan yapılar gördünüz mü? Gördüyseniz, ne anlama geliyordu?</p><textarea name="signlang_hold" rows="2"></textarea>
     <p><i>İsteğe bağlı:</i> Deneyle ilgili eklemek istediğiniz bir şey var mı?</p><textarea name="comments" rows="2"></textarea></div>`,
   data: {task: "background"},
+  /* v1.4: people who take no course at Boğaziçi see hearing status, deaf parents and occupation instead of department and year */
+  on_load: () => {
+    if (COURSE !== OUTSIDER) return;
+    document.getElementById("student-q").style.display = "none";
+    document.querySelectorAll('#student-q input').forEach(x => { x.required = false; });
+    document.getElementById("outsider-q").style.display = "";
+    ["hearing", "deaf_parents", "occupation"].forEach(n => { document.querySelector(`#outsider-q input[name="${n}"]`).required = true; });
+  },
   on_finish: d => { Object.assign(d, d.response); d.response = null; }};
 
 /* ---------------- block list: students who signed up for the lab experiment (Exp 2) ----------------
@@ -418,16 +432,22 @@ const CONSENT = {type: FORM, button_label: "Katılmayı kabul ediyorum",
     
   </div>
   <p><b>Adınız ve soyadınız</b> <span class="req">*</span></p><input type="text" name="name" required autocomplete="off">
-  <p><b>Öğrenci numaranız</b> (ders puanı için) <span class="req">*</span></p><input type="text" name="student_no" required inputmode="numeric" pattern="[0-9]{10}" title="Lütfen öğrenci numaranızı yalnızca 10 rakam olacak şekilde yazın." autocomplete="off">
+  <div id="stno-wrap"><p><b>Öğrenci numaranız</b> (ders puanı için) <span class="req">*</span></p><input type="text" name="student_no" required inputmode="numeric" pattern="[0-9]{10}" title="Lütfen öğrenci numaranızı yalnızca 10 rakam olacak şekilde yazın." autocomplete="off"></div>
   <p><b>Dersiniz ve şubeniz</b> <span class="req">*</span></p>
-  <select name="course" required><option value="">Seçiniz</option><option>LING 101.02 (Gökgöz)</option><option>LING 101.03 (Fiddler)</option><option>TİD 101.01</option><option>TİD 101.02</option><option>Diğer</option></select>
+  <select name="course" required><option value="">Seçiniz</option><option>LING 101.02 (Gökgöz)</option><option>LING 101.03 (Fiddler)</option><option>TİD 101.01</option><option>TİD 101.02</option><option>Diğer</option><option>Boğaziçi Üniversitesi’nde herhangi bir ders almıyorum</option></select>
   <p>Tarih: ${new Date().toLocaleDateString("tr-TR")}</p>
   <p>Bu formun bir örneğini almak isterseniz araştırmacıya e-posta ile yazabilirsiniz.</p></div>`,
   data: {task: "consent"},
+  /* v1.4: people who take no course at Boğaziçi give no student number */
+  on_load: () => {
+    const sel = document.querySelector('select[name="course"]'), wrap = document.getElementById("stno-wrap"), no = document.querySelector('input[name="student_no"]');
+    const upd = () => { const out = sel.value === OUTSIDER; wrap.style.display = out ? "none" : ""; no.required = !out; if (out) no.value = ""; };
+    sel.addEventListener("change", upd); upd();
+  },
   on_finish: d => {
     const r = d.response;
     ID_INFO = {subject: SUBJ, name: r.name, student_no: r.student_no, course: r.course, date: new Date().toISOString()};
-    d.consent = 1; d.course = r.course; d.response = null;   /* name and student number are not kept with the answers */
+    d.consent = 1; d.course = r.course; d.response = null; COURSE = r.course;   /* name and student number are not kept with the answers */
   }};
 
 /* ---------------- saving ---------------- */
@@ -613,6 +633,8 @@ function build() {
   T.push(instr(`<h3>Ara</h3>
     <p>İsterseniz biraz dinlenin.</p>
     <p>Bundan sonraki bazı cümlelerde <b><i>aynı anda</i></b> ifadesi geçecek. Göreviniz değişmiyor: animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın.</p>
+    <p><b>Dikkat:</b> Bu bölümdeki cümlelerin hepsinde <i>aynı anda</i> geçmiyor. Her cümleyi sonuna kadar okuyun.</p>
+    <p>Cümlenin doğru olup olmadığına, animasyonda Tobi’nin yaptıklarına bakarak karar verin.</p>
     <p>Bazı cümleler ve animasyonlar bilerek tekrar ediyor. Bir cümlenin tekrar gelmesi, önceki cevabınızın yanlış olduğu anlamına gelmez.</p>
     <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
   { const adv = cut(D.adverb, 4), attnAt = 3 + Math.floor(Math.random() * Math.max(1, adv.length - 6));
@@ -667,7 +689,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.3", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.4", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,
