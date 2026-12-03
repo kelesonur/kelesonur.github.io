@@ -655,7 +655,25 @@ function build() {
   ], taskInstr));
   cut(D.practice, 2).forEach(t => T.push(tvjTrial(t, true)));
 
-  /* 4b. v1.8: two-sign negated practice with feedback (LIN only; nothing about timing is shown or taught) */
+  MARK.fc = T.length;
+  /* 4b. forced choice as a pretest (v1.9: first time the two-sign forms appear, before any explanation; as in Exp 2) */
+  T.push(instr(`<h3>İki animasyon</h3>
+    <p>Şimdi <b>iki işaretten oluşan</b> mesajlar göreceksiniz. Bir cümle, ardından yan yana iki animasyon gelecek. Cümlenin hangi animasyonu daha iyi anlattığını seçin.</p>
+    <p>Önce soldaki animasyon (A), sonra sağdaki animasyon (B) oynatılacak. Sonra her animasyonu kendi düğmesiyle istediğiniz kadar tekrar oynatabilirsiniz. Cümleyi tekrar görmek isterseniz <b>Cümleyi tekrar izle</b> düğmesine tıklayın. Seçiminizi <b>A</b> veya <b>B</b> düğmesine tıklayarak yapın.</p>`));
+  cut(D.fc, 2).forEach(t => T.push(fcTrial(t)));
+
+  MARK.forms = T.length;
+  /* 4c. v1.9: explanation of the two forms (what the hands do only; nothing about Tobi or timing) */
+  { const [P, Q] = D.pairs[0];
+    T.push({type: BTN, choices: ["Devam"], button_html: plainBtn, enable_button_after: TEST ? 300 : 6000,
+      stimulus: `<div class="instr"><h3>İki işaretli mesajlar</h3>
+        <p>Bundan sonraki bölümlerde bazı cümlelerde iki işaret olacak. Bu mesajlar iki şekilde yapılıyor:</p></div>
+        <div class="pair"><figure><p>1. İki işaret arka arkaya yapılıyor: önce bir işaret, sonra diğeri.</p>${SLOT_CV("cvL")}</figure>
+        <figure><p>2. Bir el bir işareti tutarken diğer el ikinci işareti yapıyor.</p>${SLOT_CV("cvH")}</figure></div>`,
+      data: {task: "form_explanation", P, Q},
+      on_load: () => { stopAll(); playSign($("cvL"), {type: "lin", P, Q}, LOOP); playSign($("cvH"), {type: "hold", P, Q}, LOOP); }}); }
+
+  /* 4d. v1.8: two-sign negated practice with feedback (LIN only; nothing about timing is shown or taught) */
   D.practice2.forEach(t => T.push(tvjTrial(t, true)));
 
   MARK.bare = T.length;
@@ -690,12 +708,6 @@ function build() {
     <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
   cut(D.tri, 4).forEach(t => T.push(triTrial(t)));
 
-  MARK.fc = T.length;
-  /* 6. forced choice */
-  T.push(instr(`<h3>İki animasyon</h3>
-    <p>Şimdi bir cümle, ardından yan yana iki animasyon göreceksiniz. Cümlenin hangi animasyonu daha iyi anlattığını seçin.</p>
-    <p>Önce soldaki animasyon (A), sonra sağdaki animasyon (B) oynatılacak. Sonra her animasyonu kendi düğmesiyle istediğiniz kadar tekrar oynatabilirsiniz. Cümleyi tekrar görmek isterseniz <b>Cümleyi tekrar izle</b> düğmesine tıklayın. Seçiminizi <b>A</b> veya <b>B</b> düğmesine tıklayarak yapın.</p>`));
-  cut(D.fc, 2).forEach(t => T.push(fcTrial(t)));
 
   /* 7. break (v1.7: the aynı anda block was moved after the inference task) */
   T.push(instr(`<h3>Ara</h3>
@@ -754,7 +766,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.8", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.9", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,
