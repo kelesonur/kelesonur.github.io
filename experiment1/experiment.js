@@ -57,7 +57,7 @@ function playAnim(cv, evs, opt) { play(cv, (c, w, h, t) => drawEvents(c, w, h, e
 const LOOP = {loop: true, pause: 0.8};
 
 /* the written sentence; the sign clip fills the object position */
-const VERB = {pos: "yaptı.", neg: "yapmadı.", aneg: "yapmadı."};
+const VERB = {pos: "yaptı.", neg: "yapmadı.", aneg: "yapmadı.", q: "yaptı mı?"};
 function frameHTML(frame, slot) {
   return `<div class="msg"><span>Tobi</span>${frame === "aneg" ? "<span>aynı anda</span>" : ""}<span class="slot">${slot || EMPTY_SLOT}</span><span>${VERB[frame]}</span></div>`;
 }
@@ -131,6 +131,48 @@ function tvjTrial(t, feedback) {
       : '<p class="fbk bad">Yanlış cevap.</p>') + practiceWhy(t) + '</div></div>',
     on_load: stopAll});
   return {timeline: tl};
+}
+
+/* ---------------- three-answer trial (v1.7): Doğru / Yanlış / Uymuyor ----------------
+ * Same timing as tvjTrial. Benchmark items are Turkish-only sentences ("Tobi parlamayı bırakmadı."), shown as text. */
+const VERB_INF = {rise: "yükselmeyi", turn: "dönmeyi", swell: "büyümeyi", pulse: "parlamayı"};
+function triSentence(t, slot) {
+  if (t.frame === "text") return `<div class="msg"><span>Tobi</span><span>${VERB_INF[t.text]}</span><span>bırakmadı.</span></div>`;
+  return frameHTML(t.frame, slot);
+}
+function triTrial(t) {
+  let replays = 0;
+  const order = (DESIGN.dogruLeft ? ["D", "Y"] : ["Y", "D"]).concat(["U"]);
+  const LAB = {D: "✓ Doğru", Y: "✗ Yanlış", U: "? Uymuyor"};
+  const show = t.frame === "text" ? [
+    timed('<div class="fix">+</div>', 500),
+    timed(triSentence(t) + EMPTY_STAGE, 2500),
+    timed('<div class="msg"></div>' + EMPTY_STAGE, 300),
+    timed(triSentence(t) + `<div class="stage">${ANIM_CV("cvA")}</div>`, ANIM_DUR * 1000, () => playAnim($("cvA"), t.anim))
+  ] : [
+    timed('<div class="fix">+</div>', 500),
+    timed(frameHTML(t.frame) + EMPTY_STAGE, 1000),
+    timed(frameHTML(t.frame, SLOT_CV("cvS")) + EMPTY_STAGE, SIGN_DUR * 1000, () => playSign($("cvS"), t.clip)),
+    timed('<div class="msg"></div>' + EMPTY_STAGE, 300),
+    timed(frameHTML(t.frame) + `<div class="stage">${ANIM_CV("cvA")}</div>`, ANIM_DUR * 1000, () => playAnim($("cvA"), t.anim))
+  ];
+  const resp = {type: BTN,
+    stimulus: triSentence(t) + EMPTY_STAGE + '<p class="q">Bu cümle, animasyona göre doğru mu?</p>',
+    choices: () => order.concat(["replay"]), button_layout: "flex",
+    button_html: c => c === "replay"
+      ? '<div class="replay-row"><button class="jspsych-btn">Tekrar izle</button></div>'
+      : `<button class="jspsych-btn resp-btn">${LAB[c]}</button>`,
+    data: Object.assign({task: "tri"}, itemData(t), t.frame === "text" ? {message: "bırakmadı(" + t.text + ")"} : {}),
+    on_load: stopAll,
+    on_finish: d => {
+      const c = order.concat(["replay"])[d.response];
+      if (c === "replay") { replays++; d.replay = true; d.task = "replay_request"; return; }
+      d.replay = false; d.answer = c; d.accept = c === "D" ? 1 : 0; d.replays = replays;
+      d.is_correct = t.correct ? (c === t.correct ? 1 : 0) : "";
+      d.dogru_left = DESIGN.dogruLeft ? 1 : 0;
+    }};
+  const loop = {timeline: show.concat([resp]), loop_function: data => { const last = data.values().slice(-1)[0]; return !!(last && last.replay); }};
+  return {timeline: [readyKey(), loop]};
 }
 
 /* attention check, with the same buttons as the main task */
@@ -244,7 +286,7 @@ function infTrial(t) {
   return {timeline: [readyKey(),
     timed(frameHTML(t.frame, SLOT_CV("cvS")), SIGN_DUR * 1000, () => playSign($("cvS"), t.clip)),
     {type: jsPsychHtmlSliderResponse,
-      stimulus: frameHTML(t.frame, SLOT_CV("cvS")) + '<p class="q">Bu cümle aşağıdaki ifadeyi ne kadar düşündürüyor?</p>' + `<p class="statement">“${st}”</p>`,
+      stimulus: frameHTML(t.frame, SLOT_CV("cvS")) + `<p class="q">Bu ${t.frame === "q" ? "soru" : "cümle"} aşağıdaki ifadeyi ne kadar düşündürüyor?</p>` + `<p class="statement">“${st}”</p>`,
       labels: ["0<br>hiç", "100<br>çok güçlü"], min: 0, max: 100, slider_start: 50, require_movement: true, button_label: "İleri", slider_width: 560,
       data: Object.assign({task: "inference", statement: st}, itemData(t)),
       on_load: () => { stopAll(); playSign($("cvS"), t.clip, {loop: true, pause: 1.5}); },
@@ -640,11 +682,26 @@ function build() {
     <p>Önce soldaki animasyon (A), sonra sağdaki animasyon (B) oynatılacak. Sonra her animasyonu kendi düğmesiyle istediğiniz kadar tekrar oynatabilirsiniz. Cümleyi tekrar görmek isterseniz <b>Cümleyi tekrar izle</b> düğmesine tıklayın. Seçiminizi <b>A</b> veya <b>B</b> düğmesine tıklayarak yapın.</p>`));
   cut(D.fc, 2).forEach(t => T.push(fcTrial(t)));
 
-  MARK.adverb = T.length;
-  /* 7. break, then the overt-adverb block */
+  /* 7. break (v1.7: the aynı anda block was moved after the inference task) */
   T.push(instr(`<h3>Ara</h3>
     <p>İsterseniz biraz dinlenin.</p>
-    <p>Bundan sonraki bazı cümlelerde <b><i>aynı anda</i></b> ifadesi geçecek. Göreviniz değişmiyor: animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın.</p>
+    <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
+
+  MARK.inference = T.length;
+  /* 8. inference task (v1.7: yes/no questions added; baseline is the bare negated LIN form) */
+  const infInstr = instr(`<h3>Değerlendirme</h3>
+    <p>Şimdi yalnızca cümleleri göreceksiniz; animasyon olmayacak. Bazı cümleler soru biçiminde olacak. Her cümleden sonra bir ifade göreceksiniz.</p>
+    <p>Cümlenin bu ifadeyi ne kadar güçlü bir şekilde düşündürdüğünü 0 (hiç) ile 100 (çok güçlü) arasında, kaydırıcıyı kullanarak değerlendirin. Doğru ya da yanlış cevap yoktur; ilk izleniminizi belirtin.</p>`);
+  T.push(infInstr);
+  T.push(quiz("Kısa kontrol", "Başlamadan önce lütfen aşağıdaki soruyu cevaplayın.", [
+    {q: "Kaydırıcıyı 100’e getirmek ne anlama gelir?", opts: ["Cümle bu ifadeyi çok güçlü bir şekilde düşündürüyor.", "Cümle bu ifadeyi hiç düşündürmüyor.", "Animasyon doğruydu."], ok: 0}
+  ], infInstr));
+  cut(D.inference, 4).forEach(t => T.push(infTrial(t)));
+
+  MARK.adverb = T.length;
+  /* 9. the overt-adverb block (v1.7: after the inference task; HOLD items and 2 controls only) */
+  T.push(instr(`<h3>Yeni bölüm</h3>
+    <p>Şimdi yine cümleler ve animasyonlar göreceksiniz. Bazı cümlelerde <b><i>aynı anda</i></b> ifadesi geçecek. Animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın.</p>
     <p><b>Dikkat:</b> Bu bölümdeki cümlelerin hepsinde <i>aynı anda</i> geçmiyor. Her cümleyi sonuna kadar okuyun.</p>
     <p>Cümlenin doğru olup olmadığına, animasyonda Tobi’nin yaptıklarına bakarak karar verin.</p>
     <p><i>Aynı anda</i> ifadesi, Tobi’nin (mavi yuvarlak karakter) iki hareketi aynı zamanda yaptığını, yani bir hareket sürerken diğerini de yaptığını anlatır.</p>
@@ -653,16 +710,14 @@ function build() {
   { const adv = cut(D.adverb, 4), attnAt = 3 + Math.floor(Math.random() * Math.max(1, adv.length - 6));
     adv.forEach((t, i) => { if (i === attnAt) T.push(attentionTrial("D")); T.push(tvjTrial(t, false)); }); }
 
-  MARK.inference = T.length;
-  /* 8. inference task */
-  const infInstr = instr(`<h3>Değerlendirme</h3>
-    <p>Şimdi yalnızca cümleleri göreceksiniz; animasyon olmayacak. Her cümleden sonra bir ifade göreceksiniz.</p>
-    <p>Cümlenin bu ifadeyi ne kadar güçlü bir şekilde düşündürdüğünü 0 (hiç) ile 100 (çok güçlü) arasında, kaydırıcıyı kullanarak değerlendirin. Doğru ya da yanlış cevap yoktur; ilk izleniminizi belirtin.</p>`);
-  T.push(infInstr);
-  T.push(quiz("Kısa kontrol", "Başlamadan önce lütfen aşağıdaki soruyu cevaplayın.", [
-    {q: "Kaydırıcıyı 100’e getirmek ne anlama gelir?", opts: ["Cümle bu ifadeyi çok güçlü bir şekilde düşündürüyor.", "Cümle bu ifadeyi hiç düşündürmüyor.", "Animasyon doğruydu."], ok: 0}
-  ], infInstr));
-  cut(D.inference, 3).forEach(t => T.push(infTrial(t)));
+  MARK.tri = T.length;
+  /* 10. three-answer block (v1.7) */
+  T.push(instr(`<h3>Son bölüm</h3>
+    <p>Bu bölümde cevap için üç seçenek olacak: <b>✓ Doğru</b>, <b>✗ Yanlış</b> ve <b>? Uymuyor</b>.</p>
+    <p>Cümle animasyona göre doğruysa <b>Doğru</b>, yanlışsa <b>Yanlış</b> düğmesine tıklayın. Cümle bu animasyon için ne doğru ne yanlış gibi geliyorsa, yani bu duruma hiç uymuyorsa <b>Uymuyor</b> düğmesine tıklayın.</p>
+    <p>Örneğin animasyonda Tobi hiç büyümediyse, “Tobi büyümeyi bırakmadı.” cümlesi bu duruma uymayabilir.</p>
+    <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
+  cut(D.tri, 4).forEach(t => T.push(triTrial(t)));
 
   MARK.post = T.length;
   /* 9. post-tests */
@@ -702,7 +757,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.6", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.7", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,

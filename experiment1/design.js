@@ -147,23 +147,44 @@ function buildDesign(cond, seed) {
     while (o2[0].pair === fc[fc.length - 1].pair && k++ < 50) o2 = orderSimple(fc2, rand);
     fc = fc.concat(o2); }
 
-  /* ---------- overt-adverb block: 18 trials ---------- */
+  /* ---------- overt-adverb block: 10 trials (v1.7; was 18) ---------- */
   const adv = [];
-  pairs.forEach(([P, Q]) => ["DUR", "SEQ"].forEach(tm => { adv.push(exp(P, Q, "HOLD", "neg", tm, "adverb")); adv.push(exp(P, Q, "LIN", "neg", tm, "adverb")); }));
+  /* v1.7: the aynı anda + LIN baseline items were removed (most participants found them contradictory) */
+  pairs.forEach(([P, Q]) => ["DUR", "SEQ"].forEach(tm => { adv.push(exp(P, Q, "HOLD", "neg", tm, "adverb")); }));
   { const [x1, x2] = shuffle(EV); const o1 = pick(others(x1)), o2 = pick(others(x2));
     adv.push(single(x1, "pos", a2(o1, x1, "DUR"), "other + X, DUR", "DUR", D, "control", "adverb"));
     adv.push(single(x2, "neg", a2(x2, o2, "SEQ"), "X + other, SEQ", "SEQ", Y, "control", "adverb")); }
   /* almost every trial here is negative, so polarity is not balanced in this block */
   const adverb = orderTrials(adv, [], rand, ["form", "anim_class", "h1"]);
 
-  /* ---------- inference task: 3 message types x 2 inferences x 3 pairs (v1.2; was 2 pairs) ---------- */
+  /* ---------- inference task: 4 message types x 2 inferences x 3 pairs (v1.7; v1.2-v1.6: 3 types) ---------- */
   const infPairs = shuffle(pairs).slice(0, 3);
   const infRaw = [];
-  infPairs.forEach(pr => [["neg", "HOLD", "neg_hold"], ["pos", "HOLD", "pos_hold"], ["aneg", "LIN", "baseline"]].forEach(([frame, form, type]) =>
+  /* v1.7: baseline is the bare negated LIN form (was aynı anda + LIN); new: yes/no question with HOLD ("q_hold") */
+  infPairs.forEach(pr => [["neg", "HOLD", "neg_hold"], ["pos", "HOLD", "pos_hold"], ["neg", "LIN", "baseline"], ["q", "HOLD", "q_hold"]].forEach(([frame, form, type]) =>
     ["target", "control"].forEach(inference => infRaw.push(item({block: "inference", kind: "inference", type, inference, form, frame,
-      pol: frame === "pos" ? "pos" : "neg", clip: {type: form === "HOLD" ? "hold" : "lin", P: pr[0], Q: pr[1]},
+      pol: frame === "pos" ? "pos" : frame === "q" ? "q" : "neg", clip: {type: form === "HOLD" ? "hold" : "lin", P: pr[0], Q: pr[1]},
       P: pr[0], Q: pr[1], pair: pairKey(pr)})))));
   const inference = orderSimple(infRaw, rand);
+
+  /* ---------- three-answer block (v1.7): Doğru / Yanlış / Uymuyor, 8 trials ----------
+     4 critical HOLD items after SEQ (2 pos, 2 neg), 2 Turkish presupposition benchmarks
+     ("Tobi X-mayı bırakmadı" after an animation without X; swell is excluded because the instructions use it),
+     2 single-sign controls (one true, one false) */
+  const tp = shuffle(pairs);
+  const triRaw = [
+    exp(tp[0][0], tp[0][1], "HOLD", "pos", "SEQ", "tri"), exp(tp[1][0], tp[1][1], "HOLD", "pos", "SEQ", "tri"),
+    exp(tp[2][0], tp[2][1], "HOLD", "neg", "SEQ", "tri"), exp(tp[3][0], tp[3][1], "HOLD", "neg", "SEQ", "tri")];
+  shuffle(["rise", "turn", "pulse"]).slice(0, 2).forEach(X => { const R = pick(others(X, "swell"));
+    triRaw.push(other({block: "tri", kind: "benchmark", form: "text", pol: "neg", frame: "text", text: X, X,
+      anim: aLong(R), anim_label: `only ${R} (no ${X})`, anim_class: "other", correct: "U"})); });
+  { const [x1, x2] = shuffle(EV); const r2 = pick(others(x2));
+    triRaw.push(single(x1, "pos", aLong(x1), "X alone", "other", D, "control3", "tri"));
+    triRaw.push(single(x2, "pos", aLong(r2), "other alone", "other", Y, "control3", "tri")); }
+  triRaw.forEach(t => { if (t.block === "tri" && t.kind === "experimental") { t.kind = "tri_critical"; t.critical = false; t.invariant = false; } });
+  triRaw.forEach(t => { if (!t.pair) { t.pair = "tmp_" + t.id; t._tmpPair = true; } });   /* only the HOLD items may not repeat a pair */
+  const tri = orderSimple(triRaw, rand);
+  tri.forEach(t => { if (t._tmpPair) { t.pair = ""; delete t._tmpPair; } });
 
   /* ---------- post-tests: 4 + 4 items, each pair once in each ---------- */
   const wp = shuffle(pairs);
@@ -174,7 +195,7 @@ function buildDesign(cond, seed) {
     clip: {type: i < 2 ? "hold" : "lin", P: pr[0], Q: pr[1]}, P: pr[0], Q: pr[1], pair: pairKey(pr)})), rand);
 
   return {cond, list, reversed, mapName, map: MAPS[mapName], dogruLeft, pairs, pairSet, learn: learn1.concat(learn2),
-    practice, bare, fc, adverb, inference, which, recovery};
+    practice, bare, fc, adverb, inference, tri, which, recovery};
 }
 
 /* order trials so that the same pair never comes twice in a row and no more than three
