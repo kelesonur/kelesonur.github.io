@@ -92,6 +92,9 @@ function timed(html, ms, onload, data) {
  * as often as the participant wants; every replay is logged. */
 /* practice feedback: why the single-sign sentence is true or false (practice uses single signs only) */
 function practiceWhy(t) {
+  if (t.kind === "practice2") return t.correct === "D"
+    ? "<p>Tobi hareketlerden yalnızca birini yaptı. Bu yüzden cümle doğru.</p>"
+    : "<p>Tobi iki hareketi de yaptı. Bu yüzden cümle yanlış.</p>";
   const done = /^X/.test(t.anim_label || "");
   return `<p>Animasyonda Tobi, işaretin anlattığı eylemi <b>${done ? "yaptı" : "yapmadı"}</b>. ` +
     `Cümle “Tobi … <b>${t.frame === "pos" ? "yaptı" : "yapmadı"}</b>” diyor. Bu yüzden cümle <b>${t.correct === "D" ? "doğru" : "yanlış"}</b>.</p>`;
@@ -137,7 +140,7 @@ function tvjTrial(t, feedback) {
  * Same timing as tvjTrial. Benchmark items are Turkish-only sentences ("Tobi parlamayı bırakmadı."), shown as text. */
 const VERB_INF = {rise: "yükselmeyi", turn: "dönmeyi", swell: "büyümeyi", pulse: "parlamayı"};
 function triSentence(t, slot) {
-  if (t.frame === "text") return `<div class="msg"><span>Tobi</span><span>${VERB_INF[t.text]}</span><span>bırakmadı.</span></div>`;
+  if (t.frame === "text") return `<div class="msg"><span>Tobi</span><span>${VERB_INF[t.text]}</span><span>${t.pol === "pos" ? "bıraktı." : "bırakmadı."}</span></div>`;
   return frameHTML(t.frame, slot);
 }
 function triTrial(t) {
@@ -162,7 +165,7 @@ function triTrial(t) {
     button_html: c => c === "replay"
       ? '<div class="replay-row"><button class="jspsych-btn">Tekrar izle</button></div>'
       : `<button class="jspsych-btn resp-btn">${LAB[c]}</button>`,
-    data: Object.assign({task: "tri"}, itemData(t), t.frame === "text" ? {message: "bırakmadı(" + t.text + ")"} : {}),
+    data: Object.assign({task: "tri"}, itemData(t), t.frame === "text" ? {message: (t.pol === "pos" ? "bıraktı(" : "bırakmadı(") + t.text + ")"} : {}),
     on_load: stopAll,
     on_finish: d => {
       const c = order.concat(["replay"])[d.response];
@@ -652,10 +655,13 @@ function build() {
   ], taskInstr));
   cut(D.practice, 2).forEach(t => T.push(tvjTrial(t, true)));
 
+  /* 4b. v1.8: two-sign negated practice with feedback (LIN only; nothing about timing is shown or taught) */
+  D.practice2.forEach(t => T.push(tvjTrial(t, true)));
+
   MARK.bare = T.length;
   /* 5. bare block */
   T.push(instr(`<h3>Asıl bölüm</h3>
-    <p>Şimdi deneyin asıl bölümü başlıyor. Bazı cümlelerde iki işaret olacak. Bu tür cümleleri daha önce görmediniz. Öğrendiklerinizi kullanarak doğru olduğunu düşündüğünüz cevabı verin.</p>
+    <p>Şimdi deneyin asıl bölümü başlıyor. Bazı cümlelerde iki işaret olacak. Öğrendiklerinizi kullanarak doğru olduğunu düşündüğünüz cevabı verin.</p>
     <p>Göreviniz aynı. Animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın. Bazen Tobi hiçbir şey yapmayabilir.</p>
     <p>Bu bölümde cevaplarınızın doğru olup olmadığı gösterilmeyecek. Bazı cümleler ve animasyonlar bilerek tekrar ediyor. Bir cümlenin tekrar gelmesi, önceki cevabınızın yanlış olduğu anlamına gelmez.</p>
     <p>Bölümün ortasında kısa bir mola ve kısa bir ara görev var.</p>`, "Başla"));
@@ -675,6 +681,15 @@ function build() {
       T.push(tvjTrial(t, false));
     }); }
 
+  MARK.tri = T.length;
+  /* 6. three-answer block (v1.7; v1.8: right after the main block) */
+  T.push(instr(`<h3>Yeni bölüm</h3>
+    <p>Bu bölümde cevap için üç seçenek olacak: <b>✓ Doğru</b>, <b>✗ Yanlış</b> ve <b>? Uymuyor</b>.</p>
+    <p>Cümle animasyona göre doğruysa <b>Doğru</b>, yanlışsa <b>Yanlış</b> düğmesine tıklayın. Cümle bu animasyon için ne doğru ne yanlış gibi geliyorsa, yani bu duruma hiç uymuyorsa <b>Uymuyor</b> düğmesine tıklayın.</p>
+    <p>Örneğin animasyonda Tobi hiç büyümediyse, “Tobi büyümeyi bırakmadı.” cümlesi bu duruma uymayabilir.</p>
+    <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
+  cut(D.tri, 4).forEach(t => T.push(triTrial(t)));
+
   MARK.fc = T.length;
   /* 6. forced choice */
   T.push(instr(`<h3>İki animasyon</h3>
@@ -687,16 +702,7 @@ function build() {
     <p>İsterseniz biraz dinlenin.</p>
     <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
 
-  MARK.inference = T.length;
-  /* 8. inference task (v1.7: yes/no questions added; baseline is the bare negated LIN form) */
-  const infInstr = instr(`<h3>Değerlendirme</h3>
-    <p>Şimdi yalnızca cümleleri göreceksiniz; animasyon olmayacak. Bazı cümleler soru biçiminde olacak. Her cümleden sonra bir ifade göreceksiniz.</p>
-    <p>Cümlenin bu ifadeyi ne kadar güçlü bir şekilde düşündürdüğünü 0 (hiç) ile 100 (çok güçlü) arasında, kaydırıcıyı kullanarak değerlendirin. Doğru ya da yanlış cevap yoktur; ilk izleniminizi belirtin.</p>`);
-  T.push(infInstr);
-  T.push(quiz("Kısa kontrol", "Başlamadan önce lütfen aşağıdaki soruyu cevaplayın.", [
-    {q: "Kaydırıcıyı 100’e getirmek ne anlama gelir?", opts: ["Cümle bu ifadeyi çok güçlü bir şekilde düşündürüyor.", "Cümle bu ifadeyi hiç düşündürmüyor.", "Animasyon doğruydu."], ok: 0}
-  ], infInstr));
-  cut(D.inference, 4).forEach(t => T.push(infTrial(t)));
+  /* v1.8: the inference (slider) task was removed */
 
   MARK.adverb = T.length;
   /* 9. the overt-adverb block (v1.7: after the inference task; HOLD items and 2 controls only) */
@@ -709,15 +715,6 @@ function build() {
     <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
   { const adv = cut(D.adverb, 4), attnAt = 3 + Math.floor(Math.random() * Math.max(1, adv.length - 6));
     adv.forEach((t, i) => { if (i === attnAt) T.push(attentionTrial("D")); T.push(tvjTrial(t, false)); }); }
-
-  MARK.tri = T.length;
-  /* 10. three-answer block (v1.7) */
-  T.push(instr(`<h3>Son bölüm</h3>
-    <p>Bu bölümde cevap için üç seçenek olacak: <b>✓ Doğru</b>, <b>✗ Yanlış</b> ve <b>? Uymuyor</b>.</p>
-    <p>Cümle animasyona göre doğruysa <b>Doğru</b>, yanlışsa <b>Yanlış</b> düğmesine tıklayın. Cümle bu animasyon için ne doğru ne yanlış gibi geliyorsa, yani bu duruma hiç uymuyorsa <b>Uymuyor</b> düğmesine tıklayın.</p>
-    <p>Örneğin animasyonda Tobi hiç büyümediyse, “Tobi büyümeyi bırakmadı.” cümlesi bu duruma uymayabilir.</p>
-    <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
-  cut(D.tri, 4).forEach(t => T.push(triTrial(t)));
 
   MARK.post = T.length;
   /* 9. post-tests */
@@ -757,7 +754,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.7", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.8", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,

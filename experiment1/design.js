@@ -175,8 +175,9 @@ function buildDesign(cond, seed) {
   const triRaw = [
     exp(tp[0][0], tp[0][1], "HOLD", "pos", "SEQ", "tri"), exp(tp[1][0], tp[1][1], "HOLD", "pos", "SEQ", "tri"),
     exp(tp[2][0], tp[2][1], "HOLD", "neg", "SEQ", "tri"), exp(tp[3][0], tp[3][1], "HOLD", "neg", "SEQ", "tri")];
-  shuffle(["rise", "turn", "pulse"]).slice(0, 2).forEach(X => { const R = pick(others(X, "swell"));
-    triRaw.push(other({block: "tri", kind: "benchmark", form: "text", pol: "neg", frame: "text", text: X, X,
+  /* v1.8: one negated ("bırakmadı") and one positive ("bıraktı") benchmark */
+  shuffle(["rise", "turn", "pulse"]).slice(0, 2).forEach((X, bi) => { const R = pick(others(X, "swell"));
+    triRaw.push(other({block: "tri", kind: "benchmark", form: "text", pol: bi === 0 ? "neg" : "pos", frame: "text", text: X, X,
       anim: aLong(R), anim_label: `only ${R} (no ${X})`, anim_class: "other", correct: "U"})); });
   { const [x1, x2] = shuffle(EV); const r2 = pick(others(x2));
     triRaw.push(single(x1, "pos", aLong(x1), "X alone", "other", D, "control3", "tri"));
@@ -194,8 +195,16 @@ function buildDesign(cond, seed) {
   const recovery = orderSimple(rp.map((pr, i) => item({block: "recovery", kind: "recovery", form: i < 2 ? "HOLD" : "LIN",
     clip: {type: i < 2 ? "hold" : "lin", P: pr[0], Q: pr[1]}, P: pr[0], Q: pr[1], pair: pairKey(pr)})), rand);
 
+  /* ---------- v1.8: two-sign practice: 2 negated LIN sentences with feedback ----------
+     only the first action (Doğru), both in sequence (Yanlış). Generated last so earlier random draws are unchanged. */
+  const p2p = shuffle(pairs);
+  const practice2 = shuffle([
+    Object.assign(exp(p2p[0][0], p2p[0][1], "LIN", "neg", "SEQ", "practice"), {anim: aLong(p2p[0][0]), anim_label: "only first", anim_class: "other", correct: D}),
+    Object.assign(exp(p2p[1][0], p2p[1][1], "LIN", "neg", "SEQ", "practice"), {correct: Y})]);
+  practice2.forEach(t => { t.kind = "practice2"; t.critical = false; t.invariant = false; t.h1 = t.h2 = t.h3 = t.correct; });
+
   return {cond, list, reversed, mapName, map: MAPS[mapName], dogruLeft, pairs, pairSet, learn: learn1.concat(learn2),
-    practice, bare, fc, adverb, inference, tri, which, recovery};
+    practice, practice2, bare, fc, adverb, inference, tri, which, recovery};
 }
 
 /* order trials so that the same pair never comes twice in a row and no more than three
