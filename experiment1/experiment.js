@@ -57,9 +57,9 @@ function playAnim(cv, evs, opt) { play(cv, (c, w, h, t) => drawEvents(c, w, h, e
 const LOOP = {loop: true, pause: 0.8};
 
 /* the written sentence; the sign clip fills the object position */
-const VERB = {pos: "yaptı.", neg: "yapmadı.", aneg: "yapmadı.", q: "yaptı mı?"};
+const VERB = {pos: "yaptı.", neg: "yapmadı.", aneg: "yapmadı.", apos: "yaptı.", q: "yaptı mı?"};
 function frameHTML(frame, slot) {
-  return `<div class="msg"><span>Tobi</span>${frame === "aneg" ? "<span>aynı anda</span>" : ""}<span class="slot">${slot || EMPTY_SLOT}</span><span>${VERB[frame]}</span></div>`;
+  return `<div class="msg"><span>Tobi</span>${frame === "aneg" || frame === "apos" ? "<span>aynı anda</span>" : ""}<span class="slot">${slot || EMPTY_SLOT}</span><span>${VERB[frame]}</span></div>`;
 }
 
 /* ---------------- data helpers ---------------- */
@@ -285,7 +285,7 @@ const STATEMENT = {
         control: "İkinci eylem birincisi bittikten sonra oldu."}
 };
 function infTrial(t) {
-  const st = STATEMENT[t.frame === "pos" ? "pos" : "neg"][t.inference];
+  const st = STATEMENT[t.frame === "pos" || t.frame === "apos" ? "pos" : "neg"][t.inference];
   return {timeline: [readyKey(),
     timed(frameHTML(t.frame, SLOT_CV("cvS")), SIGN_DUR * 1000, () => playSign($("cvS"), t.clip)),
     {type: jsPsychHtmlSliderResponse,
@@ -709,6 +709,18 @@ function build() {
   cut(D.tri, 4).forEach(t => T.push(triTrial(t)));
 
 
+  MARK.inference = T.length;
+  /* 6b. v1.10: slider block after Tieu et al. (2018): the HOLD message with and without "aynı anda" */
+  const infInstr = instr(`<h3>Değerlendirme</h3>
+    <p>Şimdi yalnızca cümleleri göreceksiniz; animasyon olmayacak. Her cümleden sonra bir ifade göreceksiniz.</p>
+    <p>Cümlenin bu ifadeyi ne kadar güçlü bir şekilde düşündürdüğünü 0 (hiç) ile 100 (çok güçlü) arasında, kaydırıcıyı kullanarak değerlendirin. Doğru ya da yanlış cevap yoktur; ilk izleniminizi belirtin.</p>
+    <p>Bazı cümlelerde <i>aynı anda</i> ifadesi geçecek. <i>Aynı anda</i> ifadesi, Tobi’nin (mavi yuvarlak karakter) iki hareketi aynı zamanda yaptığını, yani bir hareket devam ederken diğerini de yaptığını anlatır.</p>`);
+  T.push(infInstr);
+  T.push(quiz("Kısa kontrol", "Başlamadan önce lütfen aşağıdaki soruyu cevaplayın.", [
+    {q: "Kaydırıcıyı 100’e getirmek ne anlama gelir?", opts: ["Cümle bu ifadeyi çok güçlü bir şekilde düşündürüyor.", "Cümle bu ifadeyi hiç düşündürmüyor.", "Animasyon doğruydu."], ok: 0}
+  ], infInstr));
+  cut(D.inference2, 4).forEach(t => T.push(infTrial(t)));
+
   /* 7. break (v1.7: the aynı anda block was moved after the inference task) */
   T.push(instr(`<h3>Ara</h3>
     <p>İsterseniz biraz dinlenin.</p>
@@ -722,7 +734,7 @@ function build() {
     <p>Şimdi yine cümleler ve animasyonlar göreceksiniz. Bazı cümlelerde <b><i>aynı anda</i></b> ifadesi geçecek. Animasyonda gördüklerinize göre cümle doğruysa <b>✓ Doğru</b>, yanlışsa <b>✗ Yanlış</b> düğmesine tıklayın.</p>
     <p><b>Dikkat:</b> Bu bölümdeki cümlelerin hepsinde <i>aynı anda</i> geçmiyor. Her cümleyi sonuna kadar okuyun.</p>
     <p>Cümlenin doğru olup olmadığına, animasyonda Tobi’nin yaptıklarına bakarak karar verin.</p>
-    <p><i>Aynı anda</i> ifadesi, Tobi’nin (mavi yuvarlak karakter) iki hareketi aynı zamanda yaptığını, yani bir hareket sürerken diğerini de yaptığını anlatır.</p>
+    <p><i>Aynı anda</i> ifadesi, Tobi’nin (mavi yuvarlak karakter) iki hareketi aynı zamanda yaptığını, yani bir hareket devam ederken diğerini de yaptığını anlatır.</p>
     <p>Bazı cümleler ve animasyonlar bilerek tekrar ediyor. Bir cümlenin tekrar gelmesi, önceki cevabınızın yanlış olduğu anlamına gelmez.</p>
     <p>Hazır olduğunuzda “Devam” düğmesine tıklayın.</p>`, "Devam"));
   { const adv = cut(D.adverb, 4), attnAt = 3 + Math.floor(Math.random() * Math.max(1, adv.length - 6));
@@ -766,7 +778,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.9", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.10", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,

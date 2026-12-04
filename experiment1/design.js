@@ -203,8 +203,18 @@ function buildDesign(cond, seed) {
     Object.assign(exp(p2p[1][0], p2p[1][1], "LIN", "neg", "SEQ", "practice"), {correct: Y})]);
   practice2.forEach(t => { t.kind = "practice2"; t.critical = false; t.invariant = false; t.h1 = t.h2 = t.h3 = t.correct; });
 
+  /* ---------- v1.10: slider block after Tieu et al. (2018): the same HOLD message with and without "aynı anda" ----------
+     3 pairs x 4 messages (pos, aynı anda pos, neg, aynı anda neg), target statement only (12 trials).
+     Projection under negation = neg_hold − aneg_hold (at-issue control); ignore estimate = apos_hold − pos_hold. */
+  const i2p = shuffle(pairs).slice(0, 3), inf2Raw = [];
+  i2p.forEach(pr => [["pos", "pos_hold"], ["apos", "apos_hold"], ["neg", "neg_hold"], ["aneg", "aneg_hold"]].forEach(([frame, type]) =>
+    inf2Raw.push(item({block: "inference2", kind: "inference", type, inference: "target", form: "HOLD", frame,
+      pol: frame === "pos" || frame === "apos" ? "pos" : "neg", clip: {type: "hold", P: pr[0], Q: pr[1]},
+      P: pr[0], Q: pr[1], pair: pairKey(pr)}))));
+  const inference2 = orderSimple(inf2Raw, rand);
+
   return {cond, list, reversed, mapName, map: MAPS[mapName], dogruLeft, pairs, pairSet, learn: learn1.concat(learn2),
-    practice, practice2, bare, fc, adverb, inference, tri, which, recovery};
+    practice, practice2, inference2, bare, fc, adverb, inference, tri, which, recovery};
 }
 
 /* order trials so that the same pair never comes twice in a row and no more than three
