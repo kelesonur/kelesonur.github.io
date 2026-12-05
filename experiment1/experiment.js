@@ -30,7 +30,7 @@ let COURSE = "";                       /* course chosen in the consent form */
 const OUTSIDER = "Boğaziçi Üniversitesi’nde herhangi bir ders almıyorum";
 const LING203 = "LING 203 (Öztürk)";
 const LING313 = "LING 313 (Arslan-Kechriotis)";
-const COURSES = ["LING 101.02 (Gökgöz)", "LING 101.03 (Fiddler)", LING203, LING313, "Diğer", OUTSIDER];
+const COURSES = ["LING 101 (Gökgöz)", "LING 101 (Fiddler)", LING203, LING313, "Diğer", OUTSIDER];
 /* compensation sentence in the consent form: standard text, or the LING 203 text (v1.5) */
 const COMP_STD = `Bu çalışmaya katılacak Boğaziçi Üniversitesi öğrencileri almakta oldukları LING (Linguistics) veya TİD (Türk İşaret Dili) kodlu ders için deneyi tamamlamaları durumunda toplam ders puanına eklenecek artı “iki” puan kazanacaktır (örneğin toplam notunuz 59 ise 59+2=61, 72 ise 72+2=74, 88 ise 88+2=90 şeklinde). `;
 const COMP_OUT = `Boğaziçi Üniversitesi’nde ders almayan katılımcılara ders puanı verilmeyecektir. `;
