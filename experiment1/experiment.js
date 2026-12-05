@@ -28,7 +28,7 @@ let DESIGN = null, MAP = null, SUBJ = null, SEED = 0;
 let ID_INFO = null;
 let COURSE = "";                       /* course chosen in the consent form */
 const OUTSIDER = "Boğaziçi Üniversitesi’nde herhangi bir ders almıyorum";
-const LING203 = "LING 203";
+const LING203 = "LING 203 (Öztürk)";
 const LING313 = "LING 313 (Arslan-Kechriotis)";
 const COURSES = ["LING 101.02 (Gökgöz)", "LING 101.03 (Fiddler)", LING203, LING313, "Diğer", OUTSIDER];
 /* compensation sentence in the consent form: standard text, or the LING 203 text (v1.5) */
