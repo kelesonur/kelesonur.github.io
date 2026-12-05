@@ -608,6 +608,19 @@ function build() {
     message: '<div class="instr"><p>Deney tam ekranda yapılacak. Başlamak için aşağıdaki düğmeye tıklayın.</p></div>', data: {task: "fullscreen"}});
 
   MARK.learn = T.length;
+  /* 2b. who is Tobi (5 Dec 2026): still pictures of Tobi and of the signer, before learning */
+  T.push({type: BTN, choices: ["Devam"], button_html: plainBtn, enable_button_after: TEST ? 300 : 3000,
+    stimulus: `<h3 style="text-align:center">Tobi ve işaretler</h3>
+      <div style="display:flex;justify-content:center;align-items:flex-start;gap:60px">
+      <figure style="margin:0;width:340px;text-align:center"><div style="height:250px;display:flex;align-items:flex-end;justify-content:center">${ANIM_CV("cvTobi")}</div>
+        <p><b>Bu Tobi.</b> Animasyonlarda eylemleri Tobi yapıyor.</p></figure>
+      <figure style="margin:0;width:340px;text-align:center"><div style="height:250px;display:flex;align-items:flex-end;justify-content:center">${SLOT_CV("cvSigner")}</div>
+        <p>Bu çizilmiş figür, Tobi’nin yaptıklarını işaretlerle anlatıyor.</p></figure></div>`,
+    data: {task: "intro_tobi"},
+    on_load: () => { stopAll();
+      still($("cvTobi"), (c, w, h) => drawEvents(c, w, h, [], 0));
+      still($("cvSigner"), (c, w, h) => drawSigner(c, w, h, makeTracks({type: "single", X: "rise"}, MAP), 0)); }});
+
   /* 3. sign learning */
   T.push(instr(`<h3>İşaretleri öğrenme</h3>
     <p>Tobi dört farklı eylem yapabiliyor. Her eylemin bir işareti var. Şimdi her işareti, anlattığı eylemle birlikte göreceksiniz. Her eylemi iki kez göreceksiniz. Dört işareti iki tur hâlinde göreceksiniz.</p>
@@ -780,7 +793,7 @@ async function start() {
   if (cond == null) cond = Math.floor(Math.random() * N_CONDITIONS);
   DESIGN = buildDesign(cond, SEED);
   MAP = DESIGN.map;
-  jsPsych.data.addProperties({exp_version: "1.10", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
+  jsPsych.data.addProperties({exp_version: "1.11", subject: SUBJ, condition: DESIGN.cond, cond_source: condSource, seed: SEED, list: DESIGN.list,
     p_order: DESIGN.reversed ? "reversed" : "standard", handshape_map: DESIGN.mapName,
     map_rise: MAP.rise, map_turn: MAP.turn, map_swell: MAP.swell, map_pulse: MAP.pulse,
     dogru_left: DESIGN.dogruLeft ? 1 : 0, pair_set: DESIGN.pairSet,
