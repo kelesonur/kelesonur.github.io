@@ -30,6 +30,7 @@ const WEEK_ITEMS={
 '11–12':[
 {id:'handout',title:'PS Handout',blurb:'Sociolinguistics.',kind:'pdf',file:'materials/ps5.pdf'},
 {id:'slides',title:'Regional Varieties of Turkish',blurb:'Slides on Turkish dialects.',kind:'pdf',file:'materials/ps5-slides.pdf'},
+{id:'emerging',title:'Emerging Sign Languages',blurb:'Nicaraguan and Central Taurus Sign Language.',kind:'pdf',file:'materials/ps5-emerging-sign-languages.pdf'},
 {id:'attitudes',title:'Language Attitudes',blurb:'Matched-guise task and dialect map.',kind:'html',file:'games/language-attitudes/index.html?v=2'}
 ]
 };
