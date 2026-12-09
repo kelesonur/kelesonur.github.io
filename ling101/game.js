@@ -26,6 +26,11 @@ const WEEK_ITEMS={
 ],
 '9–10':[
 {id:'handout',title:'PS Handout',blurb:'Semantics.',kind:'pdf',file:'materials/ps4.pdf'}
+],
+'11–12':[
+{id:'handout',title:'PS Handout',blurb:'Sociolinguistics.',kind:'pdf',file:'materials/ps5.pdf'},
+{id:'slides',title:'Regional Varieties of Turkish',blurb:'Slides on Turkish dialects.',kind:'pdf',file:'materials/ps5-slides.pdf'},
+{id:'attitudes',title:'Language Attitudes',blurb:'Matched-guise task and dialect map.',kind:'html',file:'games/language-attitudes/index.html?v=2'}
 ]
 };
 const SCREENS=['home','start','material','office'];

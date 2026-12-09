@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Language Attitudes: Classroom Materials</title>
+<style>
+body{margin:0;background:#fdfdfb;color:#1a1a1a;font-family:'Times New Roman',Times,serif}
+main{max-width:520px;margin:12vh auto;padding:0 24px}
+h1{font-size:30px;margin:0 0 6px}
+p{font-size:18px;color:#4a4a4a;margin:0 0 22px;line-height:1.45}
+label{display:block;font-size:17px;margin-bottom:6px}
+.row{display:flex;gap:8px}
+input{flex:1;font:inherit;font-size:18px;padding:8px 10px;border:1px solid #8a8a8a;background:#fff}
+button{font:inherit;font-size:18px;padding:8px 18px;border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;cursor:pointer}
+#msg{min-height:24px;margin-top:10px;font-size:16px;color:#7a1f1f}
+</style>
+</head>
+<body>
+<main>
+<h1>Language Attitudes: Classroom Materials</h1>
+<p>LING 101, Boğaziçi University. This page is password protected.</p>
+<form id="f">
+<label for="pw">Password</label>
+<div class="row"><input id="pw" type="password" autocomplete="current-password" required autofocus><button type="submit">Open</button></div>
+<div id="msg" role="status"></div>
+</form>
+</main>
+<script>
+const SALT='27ae81d16c0246dee114f420ddc1d4ce', ITER=250000;
+const hex2b=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const b2hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function derive(pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:hex2b(SALT),iterations:ITER},base,256);
+}
+async function unlockLab(raw){
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const r=await fetch('app.enc'); const b=new Uint8Array(await r.arrayBuffer());
+  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12)));
+  window.__labKey=key;
+  try{sessionStorage.setItem('labKey',b2hex(raw))}catch(e){}
+  document.open(); document.write(html); document.close();
+}
+(async()=>{
+  let saved=null; try{saved=sessionStorage.getItem('labKey')}catch(e){}
+  if(saved){ try{ await unlockLab(hex2b(saved)); return; }catch(e){ try{sessionStorage.removeItem('labKey')}catch(_){} } }
+})();
+document.getElementById('f').onsubmit=async ev=>{
+  ev.preventDefault();
+  const msg=document.getElementById('msg'); msg.textContent='Checking...';
+  try{ await unlockLab(await derive(document.getElementById('pw').value)); }
+  catch(e){ msg.textContent='Incorrect password.'; }
+};
+</script>
+</body>
+</html>
