@@ -21,7 +21,8 @@ const WEEK_ITEMS={
 {id:'movement',title:'Movement Trees',kind:'html',label:'Animation',file:'games/movement-trees.html'}
 ],
 '10–12':[
-{id:'handout',title:'PS Handout',kind:'pdf',file:'materials/ps-wh-movement.pdf'}
+{id:'handout',title:'PS Handout',kind:'pdf',file:'materials/ps-wh-movement.pdf'},
+{id:'final-ps',title:'Final Exam PS Handout',kind:'pdf',file:'materials/ps-final.pdf'}
 ]
 };
 const SCREENS=['home','start','material','office'];
