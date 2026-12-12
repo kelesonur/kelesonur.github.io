@@ -40,6 +40,9 @@ const WEEK_ITEMS={
 ],
 '10':[
 {id:'handout',title:'PS Handout: One-Way ANOVA',kind:'pdf',file:'materials/week10/ps-anova.pdf'}
+],
+'12':[
+{id:'slides',title:'PS Slides: Final Exam Review',kind:'pdf',file:'materials/week12/final-review.pdf'}
 ]
 };
 const SCREENS=['home','start','material','office'];
