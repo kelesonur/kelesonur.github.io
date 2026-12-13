@@ -23,6 +23,7 @@ const WEEK_ITEMS={
 '10–12':[
 {id:'handout',title:'PS Handout',kind:'pdf',file:'materials/ps-wh-movement.pdf'},
 {id:'final-ps',title:'Final Exam PS Handout',kind:'pdf',file:'materials/ps-final.pdf'},
+{id:'final-ps-key',title:'Final Exam PS Answer Key',kind:'pdf',file:'materials/ps-final-key.pdf'},
 {id:'final-slides',title:'Final Exam Review Slides',kind:'pdf',file:'materials/final-review-slides.pdf'}
 ]
 };
