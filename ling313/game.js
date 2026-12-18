@@ -30,7 +30,8 @@ const WEEKS=[
 {id:'5–6',topic:'Alternations & processes',meetings:[{iso:'2026-10-19',time:'16:00–17:00',room:'M1170'},{iso:'2026-10-20',time:'15:00–17:00',room:'TB360'},{iso:'2026-10-21',time:'16:00–17:00',room:'NH304'},{iso:'2026-10-26',time:'16:00–17:00',room:'M1170'},{iso:'2026-10-27',time:'15:00–17:00',room:'TB360'},{iso:'2026-10-28',time:'16:00–17:00',room:'NH304'}]},
 {id:'7–8',topic:'Stress & morphology',meetings:[{iso:'2026-11-02',time:'16:00–17:00',room:'M1170'},{iso:'2026-11-03',time:'15:00–17:00',room:'TB360'},{iso:'2026-11-04',time:'16:00–17:00',room:'NH304'},{iso:'2026-11-09',time:'16:00–17:00',room:'M1170'},{iso:'2026-11-10',time:'15:00–17:00',room:'TB360'},{iso:'2026-11-11',time:'16:00–17:00',room:'NH304'}]},
 {id:'9–10',topic:'Word formation',meetings:[{iso:'2026-11-16',time:'16:00–17:00',room:'M1170'},{iso:'2026-11-17',time:'15:00–17:00',room:'TB360'},{iso:'2026-11-18',time:'16:00–17:00',room:'NH304'},{iso:'2026-11-23',time:'16:00–17:00',room:'M1170'},{iso:'2026-11-24',time:'15:00–17:00',room:'TB360'},{iso:'2026-11-25',time:'16:00–17:00',room:'NH304'}]},
-{id:'11–12',topic:'Verbal inflection; nominalization',meetings:[{iso:'2026-11-30',time:'16:00–17:00',room:'M1170'},{iso:'2026-12-01',time:'15:00–17:00',room:'TB360'},{iso:'2026-12-02',time:'16:00–17:00',room:'NH304'},{iso:'2026-12-07',time:'16:00–17:00',room:'M1170'},{iso:'2026-12-08',time:'15:00–17:00',room:'TB360'},{iso:'2026-12-09',time:'16:00–17:00',room:'NH304'}]}
+{id:'11–12',topic:'Verbal inflection; nominalization',meetings:[{iso:'2026-11-30',time:'16:00–17:00',room:'M1170'},{iso:'2026-12-01',time:'15:00–17:00',room:'TB360'},{iso:'2026-12-02',time:'16:00–17:00',room:'NH304'},{iso:'2026-12-07',time:'16:00–17:00',room:'M1170'},{iso:'2026-12-08',time:'15:00–17:00',room:'TB360'},{iso:'2026-12-09',time:'16:00–17:00',room:'NH304'}]},
+{id:'13',topic:'Final exam review',meetings:[]}
 ];
 const SCREENS=['home','start','practice','handout','lab','listen','suffixlab','play','break','results','library','edit','office'];
 const KEY='ling313-phonology-en-v1';
@@ -103,7 +104,7 @@ function thisWeekBookings(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=v=>JSON.parse(JSON.stringify(v));
-const weekLabel=id=>id==='12'?`Week ${id}`:`Weeks ${id}`;
+const weekLabel=id=>id.includes('–')?`Weeks ${id}`:`Week ${id}`;
 const weekMeta=id=>WEEKS.find(w=>w.id===id)||WEEKS[0];
 const rotate=(items,shift)=>items.map((_,k)=>items[(k+shift)%items.length]);
 
@@ -217,7 +218,7 @@ function classMeetingsHtml(meetings){
  if(!meetings||!meetings.length)return '';
  return `<ul class="class-meetings">${meetings.map(m=>`<li>${esc(formatClassMeeting(m))}</li>`).join('')}</ul>`;
 }
-function weekReady(id){return id==='1–2'||id==='3–4'||id==='5–6'||id==='7–8'||id==='9–10'||id==='11–12';}
+function weekReady(id){return id==='1–2'||id==='3–4'||id==='5–6'||id==='7–8'||id==='9–10'||id==='11–12'||id==='13';}
 function weekPicker(){
  return `<section class="week-picker" aria-label="Choose weeks"><h2>Weeks</h2><div class="week-options">${WEEKS.map(w=>{const live=weekReady(w.id);const cls=[live?'live':'quiet',state.weeks===w.id?'selected':''].filter(Boolean).join(' ');return `<button type="button" data-weeks="${esc(w.id)}" aria-pressed="${state.weeks===w.id}" class="${cls}">${weekLabel(w.id)}<small>${live?'Ready':'To be added'}</small></button>`;}).join('')}</div></section>`;
 }
@@ -256,7 +257,7 @@ function startScreen(){
   $('openSuffixLab').onclick=()=>{state.screen='suffixlab';save();render();focusMain();};
   return;
  }
- if(state.weeks==='7–8'||state.weeks==='11–12'){
+ if(state.weeks==='7–8'||state.weeks==='11–12'||state.weeks==='13'){
   $('app').innerHTML=sectionNav()+weekPicker()+`<section class="intro ps-intro"><div><span class="eyebrow">LING313 · PS</span><h1>${weekLabel(state.weeks)}</h1>${classMeetingsHtml(meta.meetings)}<p class="muted">${esc(meta.topic)}</p></div><section class="setup material-picker" aria-label="PS activities"><h2>Activities</h2><div class="mode-buttons material-choices"><button type="button" id="openHandout">PS Handout</button></div></section></section>`;
   bindSectionNav();bindWeekPicker();
   $('openHandout').onclick=()=>{state.screen='handout';save();render();focusMain();};
@@ -290,7 +291,7 @@ function practiceScreen(){
 }
 
 function handoutScreen(){
- const files={'1–2':'materials/ps1.pdf','3–4':'materials/ps2.pdf','5–6':'materials/ps4.pdf','7–8':'materials/midterm-review.pdf','9–10':'materials/stress-morphology.pdf','11–12':'materials/stress-wordformation-worksheet.pdf'};
+ const files={'1–2':'materials/ps1.pdf','3–4':'materials/ps2.pdf','5–6':'materials/ps4.pdf','7–8':'materials/midterm-review.pdf','9–10':'materials/stress-morphology.pdf','11–12':'materials/stress-wordformation-worksheet.pdf','13':'materials/final-review.pdf'};
  const file=files[state.weeks];
  if(!file){state.screen='start';render();return;}
  const keys={'5–6':'materials/ps4-key.pdf','7–8':'materials/midterm-review-key.pdf'};
