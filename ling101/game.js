@@ -7,7 +7,8 @@ const WEEKS=[
 {id:'5–6',meetings:[{iso:'2026-10-19',time:'13:00–15:00',room:'NH002'},{iso:'2026-10-21',time:'13:00–15:00',room:'EF116'},{iso:'2026-10-26',time:'13:00–15:00',room:'NH002'},{iso:'2026-10-28',note:'no class (Republic Day)'}]},
 {id:'7–8',meetings:[{iso:'2026-11-02',time:'13:00–15:00',room:'NH002'},{iso:'2026-11-04',time:'13:00–15:00',room:'EF116'},{iso:'2026-11-09',time:'13:00–15:00',room:'NH002'},{iso:'2026-11-11',time:'13:00–15:00',room:'EF116'}]},
 {id:'9–10',meetings:[{iso:'2026-11-16',time:'13:00–15:00',room:'NH002'},{iso:'2026-11-18',time:'13:00–15:00',room:'EF116'},{iso:'2026-11-23',time:'13:00–15:00',room:'NH002'},{iso:'2026-11-25',time:'13:00–15:00',room:'EF116'}]},
-{id:'11–12',meetings:[{iso:'2026-11-30',time:'13:00–15:00',room:'NH002'},{iso:'2026-12-02',time:'13:00–15:00',room:'EF116'},{iso:'2026-12-07',time:'13:00–15:00',room:'NH002'},{iso:'2026-12-09',time:'13:00–15:00',room:'EF116'}]}
+{id:'11–12',meetings:[{iso:'2026-11-30',time:'13:00–15:00',room:'NH002'},{iso:'2026-12-02',time:'13:00–15:00',room:'EF116'},{iso:'2026-12-07',time:'13:00–15:00',room:'NH002'},{iso:'2026-12-09',time:'13:00–15:00',room:'EF116'}]},
+{id:'13–14',revision:true,meetings:[]}
 ];
 const PS12_ITEMS=[
 {id:'handout',title:'PS Handout',blurb:'Slides for weeks 1–2.',kind:'pdf',file:'materials/ps1.pdf'},
@@ -32,6 +33,9 @@ const WEEK_ITEMS={
 {id:'slides',title:'Regional Varieties of Turkish',blurb:'Slides on Turkish dialects.',kind:'pdf',file:'materials/ps5-slides.pdf'},
 {id:'emerging',title:'Emerging Sign Languages',blurb:'Nicaraguan and Central Taurus Sign Language.',kind:'pdf',file:'materials/ps5-emerging-sign-languages.pdf'},
 {id:'attitudes',title:'Language Attitudes',blurb:'Matched-guise task and dialect map.',kind:'html',file:'games/language-attitudes/index.html?v=2'}
+],
+'13–14':[
+{id:'handout',title:'PS Handout',blurb:'Final revision.',kind:'pdf',file:'materials/ps6.pdf'}
 ]
 };
 const SCREENS=['home','start','material','office'];
